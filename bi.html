@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartExam – Online Examination System</title>
+  <!-- Google Fonts: Inter & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Poppins', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              200: '#BFDBFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+              800: '#1E40AF',
+              900: '#1E3A8A',
+            },
+            accent: {
+              50: '#F5F3FF',
+              100: '#EDE9FE',
+              500: '#8B5CF6',
+              600: '#7C3AED',
+              700: '#6D28D9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Poppins', sans-serif;
+    }
+    .fade-in {
+      animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 1s infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header id="main-navbar" class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 flex items-center justify-center text-white shadow-md shadow-brand-600/20">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="font-display font-bold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-brand-700 to-accent-600 bg-clip-text text-transparent">SmartExam</span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-1">Online Examination System</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav id="nav-tabs" class="flex items-center gap-1 sm:gap-2 bg-slate-100 p-1 rounded-xl">
+        <button onclick="navigateTo('home')" id="tab-home" class="nav-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-700 shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Beranda</span>
+        </button>
+        <button onclick="navigateTo('history')" id="tab-history" class="nav-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Riwayat Nilai</span>
+        </button>
+        <button onclick="navigateTo('admin')" id="tab-admin" class="nav-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Admin Panel</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== 1. HALAMAN UTAMA (DASHBOARD) ==================== -->
+    <section id="view-home" class="fade-in space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent-600 text-white p-6 sm:p-10 shadow-xl shadow-brand-600/15">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-accent-500/20 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs sm:text-sm font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Tahun Pelajaran 2026–2027 • Sistem Evaluasi Digital Berbasis AKM</span>
+            </div>
+            <h1 id="home-exam-title" class="font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight">
+              Asesmen Sumatif Akhir Semester (ASAS) Gasal – Bahasa Indonesia Kelas XII
+            </h1>
+            <p id="home-exam-desc" class="text-brand-100 text-sm sm:text-base leading-relaxed max-w-2xl">
+              Ujian evaluasi komprehensif berbasis Literasi & Asesmen Kompetensi Minimum (AKM) mencakup teks penelitian ilmiah, teks kewirausahaan, kaidah kebahasaan EYD V, dan analisis teks narasi/informasi.
+            </p>
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button onclick="startExam()" class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-white text-brand-700 font-display font-bold text-sm sm:text-base shadow-lg hover:bg-brand-50 hover:scale-[1.02] active:scale-[0.99] transition-all cursor-pointer">
+                <i data-lucide="play-circle" class="w-5 h-5 text-brand-600"></i>
+                <span>Mulai Ujian Sekarang</span>
+              </button>
+              <button onclick="navigateTo('history')" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm backdrop-blur-sm border border-white/20 transition-all cursor-pointer">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Lihat Riwayat Nilai</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Summary Card -->
+          <div class="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 space-y-4">
+            <h3 class="font-display font-bold text-base flex items-center gap-2">
+              <i data-lucide="info" class="w-5 h-5 text-brand-200"></i>
+              <span>Ringkasan Paket Ujian</span>
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white/10 rounded-xl p-3.5">
+                <span class="text-xs text-brand-200 block">Jumlah Soal</span>
+                <span id="home-total-questions" class="font-display text-2xl font-bold">25 Soal</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5">
+                <span class="text-xs text-brand-200 block">Durasi Waktu</span>
+                <span id="home-duration" class="font-display text-2xl font-bold">60 Menit</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5">
+                <span class="text-xs text-brand-200 block">Batas Lulus (KKM)</span>
+                <span id="home-passing-score" class="font-display text-2xl font-bold">75</span>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5">
+                <span class="text-xs text-brand-200 block">Tipe Soal</span>
+                <span class="font-display text-lg font-bold">PG (A–E)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Petunjuk Ujian & Daftar Topik -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Tata Tertib & Petunjuk -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+              <i data-lucide="book-open-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900">Petunjuk & Tata Tertib Pengerjaan</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Bacalah panduan berikut sebelum memulai sesi ujian</p>
+            </div>
+          </div>
+
+          <ul class="space-y-3.5 text-sm text-slate-600">
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Soal ditampilkan satu per satu dengan <strong>5 pilihan jawaban (A, B, C, D, E)</strong>. Urutan soal dan posisi opsi jawaban diacak otomatis setiap kali percobaan baru dimulai.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Pilih jawaban yang paling tepat, lalu klik tombol <strong>"Jawab"</strong> untuk mengunci jawaban serta langsung melihat <strong>status benar/salah beserta pembahasan lengkap</strong>.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Anda dapat berpindah antarsoal melalui tombol <strong>Sebelumnya / Selanjutnya</strong> atau melalui panel <strong>Navigasi Nomor Soal</strong> tanpa menghilangkan jawaban yang telah dikunci maupun mereset waktu.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <span>Timer hitung mundur berjalan otomatis. Sistem akan memberikan <strong>peringatan saat waktu tersisa 5 menit</strong> dan otomatis menyelesaikan ujian jika waktu habis.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-accent-100 text-accent-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <span>Nilai dihitung otomatis dengan rumus <code class="px-1.5 py-0.5 rounded bg-slate-100 text-brand-700 font-semibold">(Jumlah Benar ÷ Total Soal) × 100</code>.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Cakupan Materi / Kategori -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-accent-50 text-accent-600 flex items-center justify-center">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900">Cakupan Materi Ujian</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Distribusi kompetensi dalam bank soal</p>
+              </div>
+            </div>
+            <div id="home-categories-list" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-brand-50 to-accent-50 border border-brand-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-brand-700 uppercase tracking-wider">Percobaan Anda</p>
+              <p id="home-attempt-summary" class="text-sm font-medium text-slate-700 mt-0.5">Belum ada riwayat percobaan</p>
+            </div>
+            <i data-lucide="trophy" class="w-8 h-8 text-accent-600 opacity-80"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. SISTEM PENGERJAAN UJIAN ==================== -->
+    <section id="view-exam" class="hidden fade-in space-y-5">
+      <!-- Exam Top Sticky Bar (Progress & Countdown Timer) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="exam-question-badge" class="px-3.5 py-1.5 rounded-xl bg-brand-600 text-white font-display font-bold text-sm">
+            Soal 1 / 25
+          </span>
+          <span id="exam-category-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent-50 text-accent-700 text-xs font-semibold border border-accent-100">
+            <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+            <span>Kategori</span>
+          </span>
+        </div>
+
+        <!-- Progress Bar Tengah -->
+        <div class="hidden md:flex flex-col flex-1 max-w-xs mx-4">
+          <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+            <span>Progres Terjawab</span>
+            <span id="exam-progress-text">0 / 25</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="exam-progress-bar" class="h-full bg-gradient-to-r from-brand-600 to-accent-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer & Finish Button -->
+        <div class="flex items-center gap-3 ml-auto sm:ml-0">
+          <div id="timer-box" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-display font-bold text-base sm:text-lg transition-colors">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+            <span id="exam-timer-display">60:00</span>
+          </div>
+          <button onclick="openFinishModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Selesaikan Ujian</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Exam Grid: Soal (Kiri) & Navigasi Nomor (Kanan) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Question Card -->
+        <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-8 shadow-sm space-y-6">
+          <!-- Mobile Category -->
+          <div class="sm:hidden">
+            <span id="exam-category-badge-mobile" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-accent-50 text-accent-700 text-xs font-semibold">
+              Kategori
+            </span>
+          </div>
+
+          <!-- Teks Soal / Stimulus -->
+          <div id="exam-question-text" class="text-slate-800 text-base sm:text-[17px] leading-relaxed whitespace-pre-line font-medium">
+            Memuat soal...
+          </div>
+
+          <!-- Pilihan Jawaban A - E -->
+          <div id="exam-options-container" class="space-y-3">
+            <!-- Options injected by JS -->
+          </div>
+
+          <!-- Tombol Aksi "Jawab" (Muncul jika opsi dipilih & belum dikunci) -->
+          <div id="exam-submit-answer-wrapper" class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+            <p id="exam-hint-text" class="text-xs sm:text-sm text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-brand-500"></i>
+              <span>Pilih salah satu jawaban (A–E), lalu klik tombol <strong>Jawab</strong> untuk melihat pembahasan.</span>
+            </p>
+            <button id="btn-lock-answer" onclick="lockCurrentAnswer()" disabled class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-display font-bold text-sm shadow-md shadow-brand-600/20 disabled:shadow-none transition-all cursor-pointer">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Jawab</span>
+            </button>
+          </div>
+
+          <!-- Kotak Pembahasan Otomatis (Tersembunyi sebelum user menekan tombol "Jawab") -->
+          <div id="exam-explanation-box" class="hidden rounded-2xl p-5 border transition-all space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div id="explanation-status-badge" class="inline-flex items-center gap-2 font-display font-bold text-base">
+                <!-- Status Benar / Salah -->
+              </div>
+              <span id="explanation-correct-label" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-lg bg-white/80">
+                Kunci Jawaban: A
+              </span>
+            </div>
+            <div class="text-sm leading-relaxed text-slate-700 bg-white/80 rounded-xl p-4 border border-slate-200/60">
+              <span class="font-bold text-slate-900 block mb-1">Pembahasan Lengkap:</span>
+              <p id="explanation-text" class="whitespace-pre-line"></p>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button id="btn-next-after-explain" onclick="goNextAfterExplain()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
+                <span>Soal Berikutnya</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Navigasi Sebelumnya & Selanjutnya -->
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <button id="btn-prev-question" onclick="prevQuestion()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-semibold text-sm transition-all cursor-pointer">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>Sebelumnya</span>
+            </button>
+            <button id="btn-next-question" onclick="nextQuestion()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-semibold text-sm transition-all cursor-pointer">
+              <span>Selanjutnya</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Navigator Sidebar -->
+        <aside class="lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-5 lg:sticky lg:top-24">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="grid" class="w-4 h-4 text-brand-600"></i>
+              <span>Navigasi Nomor Soal</span>
+            </h3>
+            <span id="nav-answered-count" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700">0/25</span>
+          </div>
+
+          <!-- Grid Nomor Soal -->
+          <div id="question-navigator-grid" class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
+            <!-- Number buttons injected by JS -->
+          </div>
+
+          <!-- Legenda Status -->
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-600">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-brand-600 inline-block"></span>
+              <span>Sedang Aktif</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
+              <span>Dijawab Benar</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-rose-500 inline-block"></span>
+              <span>Dijawab Salah</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-300 inline-block"></span>
+              <span>Belum Dijawab</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 3. HALAMAN HASIL & NILAI UJIAN ==================== -->
+    <section id="view-result" class="hidden fade-in space-y-6">
+      <!-- Result Hero Card -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Skor & Status -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="result-status-badge" class="px-4 py-1.5 rounded-full font-display font-bold text-sm uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                LULUS UJIAN
+              </span>
+              <span id="result-date-text" class="text-xs sm:text-sm text-slate-500 font-medium"></span>
+            </div>
+
+            <div>
+              <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Nilai Akhir Anda</p>
+              <div class="flex items-baseline gap-3 mt-1">
+                <span id="result-score-number" class="font-display text-6xl sm:text-7xl font-extrabold bg-gradient-to-r from-brand-700 to-accent-600 bg-clip-text text-transparent">88</span>
+                <span class="text-xl sm:text-2xl font-bold text-slate-400">/ 100</span>
+              </div>
+              <p id="result-kkm-note" class="text-xs sm:text-sm text-slate-500 mt-1">Batas nilai kelulusan (KKM): 75</p>
+            </div>
+
+            <!-- Metrik Detail -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <span class="text-xs font-medium text-emerald-700 block">Jawaban Benar</span>
+                <span id="result-correct-count" class="font-display text-2xl font-bold text-emerald-800">0</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100">
+                <span class="text-xs font-medium text-rose-700 block">Jawaban Salah</span>
+                <span id="result-wrong-count" class="font-display text-2xl font-bold text-rose-800">0</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <span class="text-xs font-medium text-slate-600 block">Belum Dijawab</span>
+                <span id="result-unanswered-count" class="font-display text-2xl font-bold text-slate-800">0</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-100">
+                <span class="text-xs font-medium text-brand-700 block">Waktu Terpakai</span>
+                <span id="result-time-used" class="font-display text-lg sm:text-xl font-bold text-brand-800">00:00</span>
+              </div>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button onclick="startExam()" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-600 hover:from-brand-700 hover:to-accent-700 text-white font-display font-bold text-sm shadow-lg shadow-brand-600/20 transition-all cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>Coba Lagi (Acak Soal Baru)</span>
+              </button>
+              <button onclick="navigateTo('history')" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition-all cursor-pointer">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>Riwayat & Grafik</span>
+              </button>
+              <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-sm transition-all cursor-pointer">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span>Beranda</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Chart Visualisasi Hasil -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-6 border border-slate-200/70">
+            <h3 class="font-display font-bold text-sm text-slate-700 mb-3">Visualisasi Komposisi Jawaban</h3>
+            <div class="w-56 h-56 relative">
+              <canvas id="resultDoughnutChart"></canvas>
+            </div>
+            <p id="result-percentage-text" class="mt-4 text-xs sm:text-sm font-semibold text-slate-600">
+              Persentase Keberhasilan: 0%
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review Pembahasan Seluruh Soal -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900">Evaluasi & Pembahasan Seluruh Soal</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Tinjau kembali jawaban Anda beserta kunci jawaban dan pembahasan lengkap</p>
+          </div>
+        </div>
+        <div id="result-review-list" class="space-y-4">
+          <!-- Review items injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. DASHBOARD RIWAYAT UJIAN ==================== -->
+    <section id="view-history" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Riwayat & Perkembangan Nilai</h1>
+          <p class="text-sm text-slate-500">Pantau statistik hasil percobaan ujian Anda secara berkala</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearHistoryConfirm()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs sm:text-sm transition-all cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Hapus Riwayat</span>
+          </button>
+          <button onclick="startExam()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all cursor-pointer">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Mulai Ujian</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistik Ringkasan -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+            <i data-lucide="repeat" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="text-xs font-semibold text-slate-500 uppercase">Total Percobaan</span>
+            <p id="hist-total-attempts" class="font-display text-2xl font-bold text-slate-900">0 Kali</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="award" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="text-xs font-semibold text-slate-500 uppercase">Nilai Tertinggi</span>
+            <p id="hist-best-score" class="font-display text-2xl font-bold text-emerald-600">-</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-accent-50 text-accent-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trending-up" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="text-xs font-semibold text-slate-500 uppercase">Rata-Rata Nilai</span>
+            <p id="hist-avg-score" class="font-display text-2xl font-bold text-accent-600">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik Perkembangan Nilai -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="line-chart" class="w-5 h-5 text-brand-600"></i>
+          <span>Grafik Perkembangan Nilai Percobaan</span>
+        </h2>
+        <div class="h-64 w-full">
+          <canvas id="historyLineChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Percobaan -->
+      <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="p-5 sm:p-6 border-b border-slate-100">
+          <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Daftar Riwayat Percobaan Ujian</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-5 font-semibold">Percobaan</th>
+                <th class="py-3.5 px-5 font-semibold">Tanggal & Waktu</th>
+                <th class="py-3.5 px-5 font-semibold">Durasi</th>
+                <th class="py-3.5 px-5 font-semibold">Benar / Total</th>
+                <th class="py-3.5 px-5 font-semibold">Nilai Akhir</th>
+                <th class="py-3.5 px-5 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ADMIN PANEL ==================== -->
+    <section id="view-admin" class="hidden fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Admin Panel – Manajemen Ujian</h1>
+          <p class="text-sm text-slate-500">Kelola pengaturan ujian, kategori materi, dan bank soal beserta pembahasan</p>
+        </div>
+        <button onclick="resetDefaultBank()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs sm:text-sm transition-all cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Reset ke Soal Default (25 Soal)</span>
+        </button>
+      </div>
+
+      <!-- Pengaturan Ujian & Kategori -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Pengaturan Ujian -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+            <i data-lucide="settings" class="w-5 h-5 text-brand-600"></i>
+            <span>Pengaturan Umum Ujian</span>
+          </h2>
+          <form id="admin-settings-form" onsubmit="saveExamSettings(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Judul Ujian</label>
+              <input type="text" id="admin-exam-title" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Deskripsi Ujian</label>
+              <textarea id="admin-exam-desc" rows="2" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm outline-none"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Durasi Ujian (Menit)</label>
+                <input type="number" id="admin-exam-duration" min="1" max="300" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Batas Nilai Kelulusan / KKM (0–100)</label>
+                <input type="number" id="admin-exam-kkm" min="0" max="100" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm outline-none" />
+              </div>
+            </div>
+            <div class="pt-1 flex justify-end">
+              <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Pengaturan</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Manajemen Kategori Ujian -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+              <i data-lucide="folder-kanban" class="w-5 h-5 text-accent-600"></i>
+              <span>Kelola Kategori Soal</span>
+            </h2>
+            <div class="flex gap-2">
+              <input type="text" id="new-category-input" placeholder="Nama kategori baru..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-accent-500 text-sm outline-none" />
+              <button onclick="addCategory()" class="px-4 py-2 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-semibold text-sm transition-all cursor-pointer">
+                Tambah
+              </button>
+            </div>
+            <div id="admin-categories-container" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto pt-1">
+              <!-- Categories injected by JS -->
+            </div>
+          </div>
+          <p class="text-xs text-slate-400">Kategori membantu mengelompokkan soal berdasarkan kompetensi dasar.</p>
+        </div>
+      </div>
+
+      <!-- Bank Soal CRUD Section -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg sm:text-xl text-slate-900">Bank Soal (<span id="admin-question-count">25</span> Butir)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Tambah, sunting, atau hapus pertanyaan beserta pilihan jawaban dan pembahasannya</p>
+          </div>
+          <button onclick="openQuestionFormModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 hover:from-brand-700 hover:to-accent-700 text-white font-display font-bold text-sm shadow-md transition-all cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Tambah Soal Baru</span>
+          </button>
+        </div>
+
+        <!-- Filter & Search -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="text" id="admin-search-input" oninput="renderAdminQuestions()" placeholder="Cari teks soal atau pembahasan..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-sm outline-none" />
+          </div>
+          <div class="sm:col-span-4">
+            <select id="admin-filter-category" onchange="renderAdminQuestions()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-sm outline-none bg-white">
+              <option value="ALL">Semua Kategori</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- List Soal Admin -->
+        <div id="admin-questions-list" class="space-y-3">
+          <!-- Admin question cards injected by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200/80 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p class="font-medium text-slate-600">&copy; 2026 SmartExam – Online Examination System. Seluruh hak cipta dilindungi.</p>
+      <p>Bank Soal: ASAS Gasal Bahasa Indonesia Kelas XII</p>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL KONFIRMASI SELESAI UJIAN ==================== -->
+  <div id="modal-finish-exam" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5 fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-xl text-slate-900">Selesaikan Ujian Sekarang?</h3>
+        <p id="modal-finish-message" class="text-sm text-slate-600 leading-relaxed">
+          Pastikan seluruh jawaban Anda sudah dikunci. Setelah diselesaikan, Anda tidak dapat mengubah jawaban lagi.
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button onclick="closeFinishModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer">
+          Batal, Lanjut Ujian
+        </button>
+        <button onclick="finishExam(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm shadow-md cursor-pointer">
+          Ya, Selesaikan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH / EDIT SOAL (ADMIN) ==================== -->
+  <div id="modal-question-form" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl my-8 space-y-5 fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modal-qform-title" class="font-display font-bold text-xl text-slate-900">Tambah Soal Baru</h3>
+        <button onclick="closeQuestionFormModal()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="question-crud-form" onsubmit="saveQuestionForm(event)" class="space-y-4">
+        <input type="hidden" id="qform-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kategori Soal</label>
+            <select id="qform-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-sm outline-none bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kunci Jawaban Benar</label>
+            <select id="qform-correct" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm font-bold text-emerald-700 outline-none bg-emerald-50/40">
+              <option value="0">Pilihan A</option>
+              <option value="1">Pilihan B</option>
+              <option value="2">Pilihan C</option>
+              <option value="3">Pilihan D</option>
+              <option value="4">Pilihan E</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teks Stimulus & Pertanyaan</label>
+          <textarea id="qform-question" rows="4" required placeholder="Tuliskan teks bacaan/stimulus beserta pertanyaan..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-sm outline-none"></textarea>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="block text-xs font-bold text-slate-700 uppercase">Pilihan Jawaban (A – E)</label>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 font-bold text-xs flex items-center justify-center shrink-0">A</span>
+            <input type="text" id="qform-opt-0" required placeholder="Teks pilihan A" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 font-bold text-xs flex items-center justify-center shrink-0">B</span>
+            <input type="text" id="qform-opt-1" required placeholder="Teks pilihan B" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 font-bold text-xs flex items-center justify-center shrink-0">C</span>
+            <input type="text" id="qform-opt-2" required placeholder="Teks pilihan C" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 font-bold text-xs flex items-center justify-center shrink-0">D</span>
+            <input type="text" id="qform-opt-3" required placeholder="Teks pilihan D" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-slate-100 font-bold text-xs flex items-center justify-center shrink-0">E</span>
+            <input type="text" id="qform-opt-4" required placeholder="Teks pilihan E" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pembahasan Lengkap</label>
+          <textarea id="qform-explanation" rows="3" required placeholder="Jelaskan alasan mengapa kunci jawaban benar dan mengapa opsi lain salah..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-sm outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeQuestionFormModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-display font-bold text-sm shadow-md cursor-pointer">
+            Simpan Soal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI UMUM (HAPUS/RESET) ==================== -->
+  <div id="modal-generic-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+      <h3 id="generic-confirm-title" class="font-display font-bold text-lg text-slate-900">Konfirmasi</h3>
+      <p id="generic-confirm-desc" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeGenericConfirm()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
+        <button id="generic-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // 1. DEFAULT BANK SOAL (25 SOAL ADAPTASI LENGKAP DARI DOKUMEN ASAS BAHASA INDONESIA XII GASAL)
+    const DEFAULT_SETTINGS = {
+      title: "Asesmen Sumatif Akhir Semester (ASAS) Gasal – Bahasa Indonesia Kelas XII",
+      description: "Ujian evaluasi komprehensif berbasis Literasi & Asesmen Kompetensi Minimum (AKM) mencakup metodologi penelitian ilmiah, literasi kewirausahaan, kaidah kebahasaan EYD V, ide pokok teks, serta analisis teks bertema sekolah antikekerasan.",
+      durationMinutes: 60,
+      passingScore: 75
+    };
+
+    const DEFAULT_CATEGORIES = [
+      "Hipotesis & Variabel Penelitian",
+      "Kosakata Khusus & Istilah Teknologi",
+      "Kalimat Efektif & Konjungsi",
+      "Literasi Kewirausahaan & Data Survei",
+      "Struktur Teks & Ide Pokok",
+      "Tanda Baca EYD V & Analisis Teks"
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "q-1",
+        category: "Hipotesis & Variabel Penelitian",
+        question: "Cermati ilustrasi penelitian berikut!\nTim riset kesehatan digital melakukan penelitian mengenai efektivitas pemanfaatan sistem kecerdasan buatan (AI) berbasis deep learning dalam membaca citra radiologi paru-paru. Sebelumnya, pemeriksaan manual oleh tenaga medis membutuhkan waktu rata-rata 45 menit per pasien dengan tingkat akurasi deteksi awal sebesar 82%. Peneliti menduga bahwa integrasi algoritma AI dalam pemindaian citra radiologi akan mempercepat proses diagnosis sekaligus meningkatkan akurasi deteksi dini tuberkulosis pada pasien rawat jalan.\n\nBerdasarkan ilustrasi penelitian tersebut, rumusan hipotesis penelitian yang paling tepat dan dapat diuji secara ilmiah adalah ....",
+        options: [
+          "Penggunaan kecerdasan buatan (AI) berbasis deep learning berpengaruh signifikan terhadap kecepatan waktu diagnosis dan peningkatan akurasi deteksi dini tuberkulosis pada citra radiologi.",
+          "Tenaga medis di rumah sakit sebaiknya mengganti seluruh prosedur pemeriksaan manual dengan teknologi kecerdasan buatan agar pasien tidak menunggu lama.",
+          "Pemeriksaan radiologi manual membutuhkan waktu 45 menit per pasien sehingga sering menimbulkan antrean panjang di poli rawat jalan.",
+          "Teknologi kecerdasan buatan merupakan inovasi paling mutakhir di bidang kesehatan yang wajib diterapkan di seluruh fasilitas pelayanan medis.",
+          "Apakah pemanfaatan algoritma deep learning mampu melampaui kemampuan tenaga medis dalam mendiagnosis penyakit tuberkulosis?"
+        ],
+        correctIndex: 0,
+        explanation: "Hipotesis penelitian harus berupa kalimat pernyataan deklaratif yang menyatakan dugaan hubungan atau pengaruh antarvariabel yang dapat diuji secara empiris. Opsi A secara tepat menghubungkan variabel bebas (penggunaan AI deep learning) dan variabel terikat (kecepatan diagnosis dan akurasi deteksi dini tuberkulosis)."
+      },
+      {
+        id: "q-2",
+        category: "Hipotesis & Variabel Penelitian",
+        question: "Perhatikan rumusan hipotesis berikut:\n\"Penerapan model pembelajaran mesin (machine learning) berbasis analisis gejala klinis meningkatkan ketepatan deteksi dini penyakit diabetes melitus pada kelompok usia produktif.\"\n\nVariabel bebas (independen) dalam hipotesis tersebut adalah ....",
+        options: [
+          "penerapan model pembelajaran mesin berbasis analisis gejala klinis",
+          "ketepatan deteksi dini penyakit diabetes melitus",
+          "kelompok masyarakat pada usia produktif",
+          "peningkatan angka kesembuhan pasien diabetes melitus",
+          "analisis gejala klinis pada pasien rawat inap"
+        ],
+        correctIndex: 0,
+        explanation: "Variabel bebas (independen) adalah variabel yang memengaruhi atau menjadi sebab perubahan pada variabel terikat. Dalam hipotesis tersebut, perlakuan yang diberikan untuk meningkatkan ketepatan deteksi adalah 'penerapan model pembelajaran mesin berbasis analisis gejala klinis'."
+      },
+      {
+        id: "q-3",
+        category: "Hipotesis & Variabel Penelitian",
+        question: "Perhatikan hipotesis berikut:\n\"Intensitas penggunaan aplikasi pembelajaran berbasis kecerdasan buatan berpengaruh terhadap peningkatan hasil belajar literasi digital siswa kelas XII.\"\n\nVariabel terikat (dependen) yang terdapat dalam rumusan hipotesis tersebut adalah ....",
+        options: [
+          "peningkatan hasil belajar literasi digital siswa kelas XII",
+          "intensitas penggunaan aplikasi pembelajaran berbasis AI",
+          "ketersediaan jaringan internet di lingkungan sekolah",
+          "kemampuan guru dalam merancang aplikasi pembelajaran",
+          "durasi pemakaian perangkat gawai di luar jam sekolah"
+        ],
+        correctIndex: 0,
+        explanation: "Variabel terikat (dependen) adalah variabel yang dipengaruhi atau menjadi akibat karena adanya variabel bebas. Pada hipotesis di atas, aspek yang diukur perubahannya adalah 'peningkatan hasil belajar literasi digital siswa kelas XII'."
+      },
+      {
+        id: "q-4",
+        category: "Kosakata Khusus & Istilah Teknologi",
+        question: "Bacalah kalimat berikut dengan saksama!\n\"Untuk mencegah kebocoran data pengguna akibat serangan siber, pengembang aplikasi perbankan menerapkan sistem enkripsi ujung-ke-ujung dan autentikasi dua faktor pada setiap transaksi.\"\n\nMakna kata khusus enkripsi dalam konteks kalimat tersebut adalah ....",
+        options: [
+          "proses penyandian data menjadi kode rahasia agar tidak dapat dibaca oleh pihak yang tidak berwenang",
+          "pemindahan salinan data cadangan ke server penyimpanan awan secara otomatis dan berkala",
+          "penghapusan riwayat aktivitas digital pengguna secara permanen dari basis data aplikasi",
+          "pemindaian virus dan perangkat lunak berbahaya yang menyusup ke dalam jaringan komputer",
+          "verifikasi identitas pengguna melalui pengiriman kode sandi sekali pakai ke nomor ponsel"
+        ],
+        correctIndex: 0,
+        explanation: "Dalam bidang keamanan siber dan informatika, enkripsi (encryption) bermakna proses mengamankan informasi dengan mengubah teks asli (plaintext) menjadi kode sandi rahasia (ciphertext) sehingga hanya pihak berwenang yang dapat mendekripsinya."
+      },
+      {
+        id: "q-5",
+        category: "Kosakata Khusus & Istilah Teknologi",
+        question: "Bacalah informasi berikut!\nDalam teknologi kecerdasan buatan modern, sistem dilatih menggunakan jutaan data teks dan gambar agar mampu mengenali pola serta menghasilkan konten baru secara mandiri tanpa diprogram ulang untuk setiap instruksi spesifik.\n\nCabang teknologi AI yang memiliki kemampuan melatih mesin untuk belajar dari data secara mandiri tersebut dikenal dengan istilah ....",
+        options: [
+          "pembelajaran mesin (machine learning)",
+          "komputasi awan (cloud computing)",
+          "realitas tertambah (augmented reality)",
+          "internet untuk segala (internet of things)",
+          "rantai blok terdistribusi (blockchain)"
+        ],
+        correctIndex: 0,
+        explanation: "Machine learning (pembelajaran mesin) merupakan cabang kecerdasan buatan yang berfokus pada pengembangan algoritma agar komputer dapat belajar mengenali pola dari data secara mandiri tanpa pemrograman eksplisit untuk tiap aturan."
+      },
+      {
+        id: "q-6",
+        category: "Kosakata Khusus & Istilah Teknologi",
+        question: "Cermati kutipan informasi berikut!\n\"Komputasi awan (cloud computing) memungkinkan pengguna menyimpan dan mengakses data serta perangkat lunak melalui jaringan internet tanpa harus bergantung pada kapasitas penyimpanan fisik di perangkat lokal.\"\n\nJika informasi tersebut merupakan jawaban dalam sebuah wawancara teknologi, kalimat tanya yang paling tepat dan efektif untuk menanyakan fungsi utama komputasi awan berdasarkan kutipan tersebut adalah ....",
+        options: [
+          "Apa fungsi utama teknologi komputasi awan bagi pengguna perangkat digital?",
+          "Kapan teknologi komputasi awan pertama kali diperkenalkan kepada masyarakat umum?",
+          "Siapa yang bertanggung jawab mengelola kapasitas penyimpanan fisik pada perangkat lokal?",
+          "Mengapa pengguna perangkat lokal sering kehabisan ruang penyimpanan internal?",
+          "Di mana server penyimpanan data komputasi awan milik perusahaan teknologi ditempatkan?"
+        ],
+        correctIndex: 0,
+        explanation: "Kutipan menjelaskan kegunaan atau fungsi utama komputasi awan ('memungkinkan pengguna menyimpan dan mengakses data...'). Kata tanya 'Apa' digunakan untuk menanyakan benda, konsep, atau fungsi suatu hal."
+      },
+      {
+        id: "q-7",
+        category: "Kalimat Efektif & Konjungsi",
+        question: "Dalam sebuah forum diskusi ilmiah bertema 'Etika Penggunaan AI di Lingkungan Sekolah', seorang peserta mengajukan pertanyaan berikut:\n\"Mengapa sih sekolah kita kok tidak melarang total saja penggunaan AI, padahal kan siswa jadi malas mikir?\"\n\nPerbaikan kalimat tanya tersebut agar efektif, objektif, dan santun dalam forum diskusi ilmiah adalah ....",
+        options: [
+          "Bagaimana kebijakan strategis sekolah dalam mengatur batasan penggunaan AI agar tetap mendorong kemandirian berpikir kritis siswa?",
+          "Apakah pihak sekolah tidak menyadari bahwa kecerdasan buatan hanya membuat siswa semakin malas belajar dan mengerjakan tugas?",
+          "Kapan sekolah akan mengeluarkan larangan resmi bagi seluruh siswa untuk mengakses aplikasi kecerdasan buatan saat jam pelajaran?",
+          "Mengapa guru-guru masih membiarkan siswa memakai AI meskipun dampaknya sangat merusak kreativitas generasi muda?",
+          "Siapa yang bertanggung jawab apabila nilai ujian siswa menurun drastis akibat ketergantungan pada teknologi kecerdasan buatan?"
+        ],
+        correctIndex: 0,
+        explanation: "Kalimat tanya dalam diskusi ilmiah harus menghindari ragam percakapan nonbaku ('sih', 'kok', 'mikir'), tidak menghakimi, serta berorientasi pada solusi kebijakan yang konstruktif sebagaimana tercantum pada pilihan A."
+      },
+      {
+        id: "q-8",
+        category: "Kalimat Efektif & Konjungsi",
+        question: "Cermati kalimat rumpang berikut!\n\"Teknologi kecerdasan buatan mampu mengolah jutaan data medis dalam hitungan detik, ... keputusan akhir diagnosis tetap harus berada di tangan dokter sebagai pemegang otoritas klinis.\"\n\nKonjungsi intrakalimat yang paling tepat untuk melengkapi bagian rumpang tersebut adalah ....",
+        options: [
+          "sedangkan",
+          "melainkan",
+          "sehingga",
+          "bahkan",
+          "padahal"
+        ],
+        correctIndex: 0,
+        explanation: "Konjungsi 'sedangkan' merupakan konjungsi intrakalimat koordinatif yang menyatakan hubungan perlawanan/pertentangan setara antara dua klausa dalam satu kalimat majemuk setara (didahului tanda koma)."
+      },
+      {
+        id: "q-9",
+        category: "Kalimat Efektif & Konjungsi",
+        question: "Dalam sesi presentasi rencana bisnis makanan sehat 'Salad Bowl Nusantara', anggota tim menyampaikan beberapa kalimat pemaparan. Manakah kalimat berikut yang paling memenuhi kaidah kalimat efektif (hemat, logis, dan tidak ambigu)?",
+        options: [
+          "Produk salad sayur organik ini dirancang khusus bagi pekerja kantoran yang membutuhkan asupan gizi seimbang secara praktis.",
+          "Demi untuk meningkatkan kualitas kesegaran sayuran, maka kami mengambil langsung dari petani hidroponik setiap pagi hari.",
+          "Bagi para calon investor yang berminat menanamkan modalnya dipersilakan untuk mencicipi sampel produk yang disediakan.",
+          "Usaha makanan sehat ini sangat prospektif sekali karena banyak masyarakat mulai sadar pentingnya pola hidup sehat.",
+          "Agar supaya konsumen merasa puas, kemasan salad kami dilengkapi garpu kayu ramah lingkungan."
+        ],
+        correctIndex: 0,
+        explanation: "Pilihan A memiliki struktur Subjek-Predikat yang jelas, hemat kata, dan logis. Pilihan B pleonastis ('demi untuk'), C tidak bersubjek karena kata depan 'Bagi', D berlebihan ('sangat... sekali'), dan E pleonastis ('agar supaya')."
+      },
+      {
+        id: "q-10",
+        category: "Kalimat Efektif & Konjungsi",
+        question: "Lengkapilah kalimat dan paragraf rumpang berikut secara berurutan!\n(1) \"Perusahaan teknologi wajib memperbarui sistem keamanan server secara berkala ... data pribadi jutaan pelanggan tetap terlindungi dari ancaman peretasan.\"\n(2) \"Perkembangan jaringan internet berkecepatan tinggi telah mempermudah akses pendidikan jarak jauh hingga ke wilayah terpencil. ..., kesenjangan kepemilikan perangkat digital antara wilayah perkotaan dan pedesaan masih menjadi tantangan besar.\"\n\nPasangan konjungsi intrakalimat dan antarkalimat yang paling tepat adalah ....",
+        options: [
+          "agar; Namun",
+          "sehingga; Selain itu",
+          "karena; Oleh karena itu",
+          "meskipun; Dengan demikian",
+          "sedangkan; Sebaliknya"
+        ],
+        correctIndex: 0,
+        explanation: "Pada kalimat (1), konjungsi 'agar' menyatakan hubungan tujuan (intrakalimat). Pada kalimat (2), konjungsi antarkalimat 'Namun' menyatakan pertentangan antara kemudahan akses internet dan kendala kesenjangan perangkat."
+      },
+      {
+        id: "q-11",
+        category: "Literasi Kewirausahaan & Data Survei",
+        question: "Simak transkrip kutipan tayangan podcast kewirausahaan berikut!\nHost: \"Mas Ardi, bagaimana awalnya usaha minuman herbal 'Rempah Nusantara' bisa menembus pasar anak muda yang biasanya kurang menyukai jamu tradisional?\"\nNarasumber: \"Kami melihat peluang pasar gaya hidup sehat pascapandemi terus meningkat, tetapi kemasan jamu konvensional dianggap kuno dan rasanya terlalu pahit. Oleh karena itu, kami memodifikasi formula jahe merah dan kunyit dengan ekstrak madu hutan serta lemon agar rasanya segar, lalu mengemasnya dalam botol siap minum (ready-to-drink) berdesain minimalis. Untuk promosi, kami menggandeng kreator konten kebugaran di TikTok dan Instagram Reels, sekaligus membuka stan uji rasa gratis di acara lari pagi mingguan.\"\n\nBerdasarkan transkrip podcast tersebut, strategi utama keberhasilan usaha 'Rempah Nusantara' menjangkau generasi muda adalah ....",
+        options: [
+          "melakukan inovasi cita rasa serta kemasan modern siap minum dan menggandeng kreator konten kebugaran disertai uji rasa gratis",
+          "menurunkan harga jual produk jauh di bawah biaya produksi agar mampu bersaing dengan minuman kemasan pabrik",
+          "memfokuskan distribusi penjualan hanya melalui toko obat tradisional dan pasar rakyat untuk menjaga keaslian merek",
+          "menghilangkan seluruh bahan rempah asli dan menggantinya dengan perisa buatan agar lebih disukai konsumen remaja",
+          "mengandalkan pemasangan iklan di media cetak konvensional serta brosur di lingkungan perkantoran"
+        ],
+        correctIndex: 0,
+        explanation: "Dalam kutipan transkrip disebutkan dua strategi utama: (1) inovasi produk (modifikasi rasa madu-lemon dan kemasan botol siap minum minimalis) dan (2) strategi pemasaran (kolaborasi kreator konten TikTok/Reels dan stan uji rasa di acara lari pagi)."
+      },
+      {
+        id: "q-12",
+        category: "Literasi Kewirausahaan & Data Survei",
+        question: "Bacalah kutipan teks kewirausahaan berikut!\nUntuk menjaga keberlanjutan usaha keripik pisang lumer 'Kriuk Jaya', pemilik usaha mulai menerapkan sistem kemitraan dengan kelompok tani pisang kepok di daerah Lumajang guna menjamin ketersediaan bahan baku berkualitas. Selain itu, pelaku usaha melakukan diversifikasi varian rasa seperti matcha, cokelat hitam, dan tiramisu, serta mengurus sertifikasi halal dan izin edar PIRT agar produk memiliki daya saing tinggi di ritel modern.\n\nMakna istilah 'diversifikasi' dan 'ritel' dalam konteks kutipan teks kewirausahaan tersebut adalah ....",
+        options: [
+          "penganekaragaman varian produk; penjualan barang secara eceran langsung kepada konsumen akhir",
+          "pengurangan jumlah produksi harian; penjualan barang partai besar kepada pabrik pengolahan",
+          "penyeragaman kemasan produk; kegiatan promosi produk melalui media luar ruang",
+          "penghentian sementara lini usaha; proses pengurusan izin edar ke instansi pemerintah",
+          "penggabungan dua perusahaan berbeda; sistem distribusi barang ekspor ke luar negeri"
+        ],
+        correctIndex: 0,
+        explanation: "Diversifikasi produk berarti penganekaragaman jenis atau varian produk (matcha, cokelat hitam, tiramisu) untuk memperluas pasar. Ritel (retail) adalah usaha penjualan barang secara eceran langsung kepada konsumen akhir (seperti minimarket atau toko modern)."
+      },
+      {
+        id: "q-13",
+        category: "Literasi Kewirausahaan & Data Survei",
+        question: "Cermati kutipan data hasil survei dalam draf proposal kewirausahaan siswa berikut!\nSurvei dilakukan terhadap 100 responden siswa SMA Kemala Bhayangkari 1 Surabaya mengenai minat konsumsi minuman herbal berbasis jahe merah. Hasil survei menunjukkan bahwa sebanyak 45 siswa (45%) menyukai varian jahe susu hangat, 35 siswa (35%) memilih varian jahe lemon dingin, dan 20 siswa (20%) menyatakan kurang menyukai rasa pedas jahe. Dari total responden yang berminat (80 siswa), sebanyak 60 siswa bersedia membeli jika harga jual berada pada kisaran Rp8.000,00–Rp10.000,00 per kemasan.\n\nSimpulan analisis pasar yang paling akurat berdasarkan data survei tersebut adalah ....",
+        options: [
+          "Mayoritas responden (80%) berminat terhadap produk, dan 75% dari kelompok yang berminat tersebut bersedia membeli pada rentang harga Rp8.000,00–Rp10.000,00.",
+          "Seluruh siswa yang menjadi responden survei sepakat bahwa varian jahe lemon dingin lebih diminati dibandingkan varian jahe susu hangat.",
+          "Terdapat 20% responden yang menolak membeli produk karena harga jual Rp10.000,00 dinilai terlalu mahal bagi uang saku pelajar.",
+          "Lebih dari separuh total keseluruhan responden (60%) menyatakan kurang menyukai cita rasa pedas alami yang dihasilkan oleh jahe merah.",
+          "Hanya 45% dari total responden yang memiliki daya beli terhadap minuman herbal pada rentang harga di bawah Rp10.000,00."
+        ],
+        correctIndex: 0,
+        explanation: "Total responden berminat = 45 + 35 = 80 siswa (80% dari 100 responden). Dari 80 siswa berminat, 60 siswa setuju dengan rentang harga Rp8.000–Rp10.000, sehingga persentasenya adalah (60 / 80) × 100% = 75%."
+      },
+      {
+        id: "q-14",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Seorang siswa menyusun kerangka presentasi ide kewirausahaan keripik singkong bumbu rempah lokal dengan urutan berikut:\n(1) Paparan proyeksi keuntungan dan rincian modal awal usaha.\n(2) Identifikasi masalah rendahnya nilai jual singkong mentah di tingkat petani lokal.\n(3) Penjelasan solusi produk berupa inovasi keripik singkong renyah rendah minyak.\n(4) Strategi pemasaran digital dan kemitraan kantin sekolah.\n(5) Ajakan kerja sama dan penutup presentasi.\n\nEvaluasi keruntutan sistematika penyampaian gagasan presentasi bisnis tersebut yang paling tepat adalah ....",
+        options: [
+          "Urutan belum sepenuhnya runut karena proyeksi keuntungan pada poin (1) seharusnya diletakkan setelah strategi pemasaran (4) agar alur logis dari masalah, solusi, pemasaran, hingga kelayakan finansial.",
+          "Poin (5) sebaiknya dipindahkan ke bagian awal presentasi sebelum identifikasi masalah agar audiens langsung mengetahui penutup acara.",
+          "Poin (2) dan poin (3) tidak memiliki keterkaitan gagasan sehingga bagian identifikasi masalah perlu dihapus seluruhnya.",
+          "Poin (4) tidak relevan dicantumkan dalam presentasi ide kewirausahaan karena strategi pemasaran hanya diperlukan setelah produk berusia lima tahun.",
+          "Seluruh urutan dari poin (1) hingga poin (5) sudah tersusun secara kronologis dan sistematis sehingga tidak memerlukan perbaikan struktur sama sekali."
+        ],
+        correctIndex: 0,
+        explanation: "Sistematika pitch deck / presentasi bisnis yang logis dimulai dari: Masalah (2) → Solusi Produk (3) → Strategi Pemasaran (4) → Rincian Modal & Proyeksi Keuangan (1) → Penutup/Ajakan Investasi (5)."
+      },
+      {
+        id: "q-15",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Bacalah teks berikut dengan saksama!\n(1) Pemanfaatan kecerdasan buatan (AI) dalam dunia pendidikan kini menghadirkan berbagai kemudahan personalisasi belajar bagi peserta didik. Melalui sistem tutor cerdas, siswa dapat memperoleh umpan balik secara instan sesuai dengan tingkat pemahaman masing-masing. Akan tetapi, penggunaan AI tanpa pendampingan literasi digital berisiko menurunkan kemampuan analisis mandiri siswa. Selain itu, ketergantungan berlebihan pada aplikasi pembuat teks otomatis dapat memicu persoalan integritas akademik seperti plagiarisme.\n\nEvaluasi fungsi kebahasaan dan struktur paragraf (1) di atas yang paling tepat adalah ....",
+        options: [
+          "Konjungsi 'Akan tetapi' tepat menyatakan pertentangan terhadap manfaat AI, dan kalimat kedua merupakan ide pendukung yang menjelaskan bentuk konkret personalisasi belajar.",
+          "Konjungsi 'Selain itu' tidak tepat digunakan karena menyatakan pertentangan langsung terhadap kalimat pertama mengenai tutor cerdas.",
+          "Kalimat pertama merupakan kalimat penjelas khusus yang tidak memiliki hubungan makna dengan kalimat-kalimat berikutnya.",
+          "Konjungsi 'Akan tetapi' seharusnya diganti dengan kata 'Sehingga' karena kedua gagasan tersebut memiliki hubungan sebab-akibat.",
+          "Paragraf tersebut tidak memiliki ide pokok karena seluruh kalimatnya hanya berisi kutipan pendapat tokoh tanpa penjelasan."
+        ],
+        correctIndex: 0,
+        explanation: "Konjungsi 'Akan tetapi' berfungsi tepat mempertentangkan manfaat AI dengan risikonya, sedangkan 'Selain itu' menambah informasi risiko plagiarisme. Kalimat kedua juga secara konkret menjelaskan contoh personalisasi belajar dari kalimat utama."
+      },
+      {
+        id: "q-16",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Cermati paragraf berikut!\n\"Perkembangan teknologi digital yang ditopang oleh kecerdasan buatan telah mengubah lanskap berbagai sektor kehidupan, mulai dari otomasi industri, layanan kesehatan presisi, hingga sistem transportasi pintar. Transformasi ini menuntut sumber daya manusia untuk tidak sekadar menjadi pengguna pasif teknologi, melainkan mampu beradaptasi melalui penguasaan keterampilan berpikir tingkat tinggi, kolaborasi, dan etika digital agar tidak terdisrupsi oleh mesin.\"\n\nIde pokok paragraf tersebut adalah ....",
+        options: [
+          "tuntutan adaptasi kompetensi sumber daya manusia dalam menghadapi transformasi teknologi berbasis kecerdasan buatan di berbagai sektor",
+          "pemanfaatan kecerdasan buatan yang hanya berfokus pada peningkatan keuntungan sektor industri manufaktur dan transportasi",
+          "kegagalan mesin otomatis dalam menggantikan seluruh peran tenaga kerja manusia di bidang layanan kesehatan presisi",
+          "larangan penggunaan perangkat teknologi digital bagi sumber daya manusia yang belum menguasai keterampilan pemrograman",
+          "sejarah perkembangan otomasi industri dan transportasi pintar sebelum ditemukannya teknologi kecerdasan buatan"
+        ],
+        correctIndex: 0,
+        explanation: "Paragraf tersebut membahas perubahan berbagai sektor akibat AI (kalimat 1) yang bermuara pada gagasan utama (kalimat 2): perlunya SDM beradaptasi melalui penguasaan berpikir tingkat tinggi, kolaborasi, dan etika digital agar tidak terdisrupsi."
+      },
+      {
+        id: "q-17",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Cermati ilustrasi penyusunan Standard Operating Procedure (SOP) berikut!\nSekelompok siswa mengembangkan usaha minuman sehat sari buah belimbing wuluh dan nanas lokal. Dalam dokumen SOP pembuatan minuman, mereka menuliskan:\n(1) Mengacu pada panduan resmi Badan Pengawas Obat dan Makanan (BPOM) mengenai batas aman bahan tambahan pangan alami.\n(2) Mencantumkan komposisi 500 gram daging nanas matang, 150 gram belimbing wuluh, 1 liter air matang, dan 80 ml madu murni.\n(3) Memaparkan manfaat minuman sari buah lokal sebagai pengantar sebelum memasuki daftar alat dan tahapan.\n\nPasangan konsep teks prosedur yang sesuai dengan poin (1), (2), dan (3) secara berurutan adalah ....",
+        options: [
+          "penggunaan sumber informasi tepercaya; ketepatan ukuran dan takaran bahan; bagian struktur tujuan teks prosedur",
+          "bagian struktur tujuan teks prosedur; penggunaan sumber informasi tepercaya; ketepatan ukuran dan takaran bahan",
+          "ketepatan ukuran dan takaran bahan; bagian struktur penegasan ulang; penggunaan kalimat imperatif",
+          "penggunaan kalimat larangan; ketepatan alat pengolahan; penggunaan sumber informasi tepercaya",
+          "bagian struktur langkah-langkah; penggunaan konjungsi temporal; ketepatan ukuran dan takaran bahan"
+        ],
+        correctIndex: 0,
+        explanation: "Poin (1) merujuk standar BPOM = penggunaan sumber informasi tepercaya; poin (2) merinci gram/liter/ml = ketepatan ukuran dan takaran bahan; poin (3) memaparkan manfaat sebagai pengantar = struktur tujuan teks prosedur."
+      },
+      {
+        id: "q-18",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Perhatikan ilustrasi pembuatan video promosi produk getuk lindri modern berdurasi 60 detik berikut!\n- Detik 0–3: Menampilkan cuplikan visual jarak dekat (close-up) tekstur getuk lumer.\n- Detik 25–40: Menyisipkan testimoni jujur dari pembeli yang merasakan kelezatan perpaduan rasa tradisional dan topping keju.\n- Detik 50–60: Mengakhiri video dengan ajakan memesan melalui tautan keranjang kuning disertai promo potongan ongkos kirim.\n\nKetiga tahapan dalam video promosi tersebut secara berurutan menjalankan fungsi komunikasi pemasaran berupa ....",
+        options: [
+          "penarik perhatian utama (hook); bukti sosial (social proof); ajakan bertindak (call to action)",
+          "ajakan bertindak (call to action); penarik perhatian utama (hook); bukti sosial (social proof)",
+          "bukti sosial (social proof); ajakan bertindak (call to action); penarik perhatian utama (hook)",
+          "penarik perhatian utama (hook); ajakan bertindak (call to action); analisis kompetitor pasar",
+          "pengenalan profil perusahaan; bukti sosial (social proof); penetapan harga pokok produksi"
+        ],
+        correctIndex: 0,
+        explanation: "Visual close-up di 3 detik pertama berfungsi sebagai 'hook' penarik perhatian; testimoni pembeli membangun kepercayaan melalui 'social proof'; dan ajakan memesan lewat tautan merupakan 'call to action' (CTA)."
+      },
+      {
+        id: "q-19",
+        category: "Kalimat Efektif & Konjungsi",
+        question: "Dalam proposal pendirian usaha kafe literasi, penulis memperhatikan tiga kaidah penyusunan kalimat berikut:\n(1) Menghindari kata bersinonim secara bersamaan seperti 'agar supaya'.\n(2) Menggunakan bentuk kata kerja berimbuhan sejajar: 'Kami melayani pemesanan kopi, penyediaan ruang baca, dan penyewaan ruang diskusi.'\n(3) Menyusun subjek dan predikat secara jelas agar tidak menimbulkan penafsiran ganda.\n\nKetiga kaidah tersebut secara berurutan mencerminkan syarat kalimat efektif, yaitu ....",
+        options: [
+          "kehematan kata; keparalelan bentuk; ketegasan dan ketakambiguan makna",
+          "keparalelan bentuk; kehematan kata; kelogisan penalaran",
+          "ketegasan makna; kepaduan paragraf; kehematan kata",
+          "kehematan kata; ketakambiguan makna; keparalelan bentuk",
+          "keparalelan bentuk; ketegasan makna; kehematan kata"
+        ],
+        correctIndex: 0,
+        explanation: "Menghindari sinonim ganda = kehematan kata (ekonomi bahasa); penggunaan imbuhan pe-...-an yang konsisten (pemesanan, penyediaan, penyewaan) = keparalelan; dan struktur S-P jelas tanpa tafsir ganda = ketakambiguan makna."
+      },
+      {
+        id: "q-20",
+        category: "Tanda Baca EYD V & Analisis Teks",
+        question: "Cermati kutipan Teks 1 (Informasi Perundungan) berikut!\n\"Perundungan tidak hanya terjadi secara fisik, tetapi juga merambah ke ruang digital melalui media sosial: seperti penyebaran rumor, penghinaan verbal dan pengucilan daring. Oleh karena itu sekolah wajib membentuk Tim Pencegahan dan Penanganan Kekerasan (TPPK) guna menciptakan ekosistem belajar yang aman, nyaman; serta bebas dari segala bentuk intimidasi.\"\n\nPerbaikan penggunaan tanda baca pada kutipan teks tersebut sesuai dengan kaidah EYD V adalah ....",
+        options: [
+          "menghilangkan tanda titik dua (:) setelah 'media sosial', menambahkan koma sebelum 'dan pengucilan', menambahkan koma setelah 'Oleh karena itu', serta mengganti titik koma (;) dengan koma (,)",
+          "mengganti tanda koma setelah kata 'fisik' dengan tanda titik koma (;) dan menghilangkan tanda kurung pada singkatan '(TPPK)'",
+          "mempertahankan tanda titik dua (:) setelah kata 'media sosial' dan menambahkan tanda titik koma (;) setelah kata 'Oleh karena itu'",
+          "menghilangkan seluruh tanda koma pada perincian 'aman, nyaman' dan menggantinya dengan tanda hubung (-)",
+          "menambahkan tanda titik dua (:) setelah kata 'wajib' dan mengganti tanda titik di akhir kalimat dengan tanda seru (!)"
+        ],
+        correctIndex: 0,
+        explanation: "Sesuai EYD V: (1) tanda titik dua tidak dipakai sebelum kata 'seperti'; (2) perincian tiga unsur atau lebih memakai koma sebelum kata 'dan'; (3) konjungsi antarkalimat 'Oleh karena itu,' wajib diikuti koma; (4) tanda titik koma tidak dipakai untuk memisahkan perincian kata sifat biasa ('aman, nyaman, serta bebas...')."
+      },
+      {
+        id: "q-21",
+        category: "Tanda Baca EYD V & Analisis Teks",
+        question: "Bacalah kutipan Teks 2 (Narasi Perundungan di Sekolah) berikut!\n(1) Pada semester gasal tahun ajaran ini, tercatat sebanyak 14 laporan kasus perundungan verbal yang masuk ke kotak pengaduan Bimbingan Konseling SMA Harapan Bangsa. (2) Angka tersebut menunjukkan bahwa kesadaran siswa untuk berani melapor mulai tumbuh dibandingkan tahun sebelumnya. (3) Namun, masih banyak pihak beranggapan bahwa ejekan terhadap fisik teman hanyalah candaan biasa yang tidak perlu dibesar-besarkan. (4) Padahal, dampak psikologisnya sangat merusak kepercayaan diri korban.\n\nKalimat fakta dan kalimat kesimpulan berdasarkan data pada paragraf tersebut ditunjukkan oleh nomor ....",
+        options: [
+          "kalimat (1) merupakan fakta dan kalimat (2) merupakan kesimpulan",
+          "kalimat (2) merupakan fakta dan kalimat (3) merupakan kesimpulan",
+          "kalimat (3) merupakan fakta dan kalimat (4) merupakan kesimpulan",
+          "kalimat (1) merupakan kesimpulan dan kalimat (4) merupakan fakta",
+          "kalimat (3) merupakan fakta dan kalimat (1) merupakan kesimpulan"
+        ],
+        correctIndex: 0,
+        explanation: "Kalimat (1) menyajikan data objektif terverifikasi (14 laporan kasus di BK SMA Harapan Bangsa) sehingga merupakan fakta. Kalimat (2) menarik penalaran/simpulan dari angka pada kalimat (1) ('Angka tersebut menunjukkan bahwa...')."
+      },
+      {
+        id: "q-22",
+        category: "Tanda Baca EYD V & Analisis Teks",
+        question: "Perhatikan kembali kutipan Teks 2 berikut:\n\"Namun, masih banyak pihak beranggapan bahwa ejekan terhadap fisik teman hanyalah candaan biasa yang tidak perlu dibesar-besarkan. Padahal, dampak psikologisnya sangat merusak kepercayaan diri korban.\"\n\nAlasan kebahasaan dan logika yang mendasari kedua kalimat tersebut dikategorikan sebagai kalimat opini adalah ....",
+        options: [
+          "memuat penilaian subjektif ('hanyalah candaan biasa', 'sangat merusak') yang bergantung pada sudut pandang penutur dan tidak disertai angka pengukuran empiris",
+          "menyajikan data statistik resmi dari lembaga perlindungan anak mengenai jumlah korban perundungan fisik di sekolah menengah",
+          "menggunakan kata kerja pasif yang menunjukkan peristiwa nyata yang telah terjadi di masa lampau secara objektif",
+          "berisi kutipan langsung hasil wawancara dengan saksi mata yang melihat kejadian perundungan di koridor sekolah",
+          "menyatakan hubungan sebab-akibat yang sudah diuji melalui eksperimen laboratorium psikologi klinis"
+        ],
+        correctIndex: 0,
+        explanation: "Opini ditandai oleh pernyataan sikap, penilaian, atau pandangan subjektif ('hanyalah candaan biasa', 'tidak perlu dibesar-besarkan', 'sangat merusak') yang kebenarannya bersifat relatif dan belum terukur secara kuantitatif."
+      },
+      {
+        id: "q-23",
+        category: "Tanda Baca EYD V & Analisis Teks",
+        question: "Cermati kalimat berikut yang terdapat pada Teks 2:\n\"Di sudut koridor lantai dua, Arka duduk mematung sambil memeluk tasnya; baginya, lorong sekolah yang panjang itu terasa seperti labirin gelap penuh bayangan raksasa yang siap menelan setiap langkahnya.\"\n\nKalimat tersebut mengandung unsur fiksi (imajinatif) dalam teks narasi karena ....",
+        options: [
+          "menggunakan majas metafora/imajinasi rekaan ('labirin gelap penuh bayangan raksasa yang siap menelan') untuk melukiskan perasaan takut tokoh secara simbolis, bukan keadaan fisik nyata",
+          "menyebutkan nama tokoh Arka serta lokasi lantai dua yang tidak pernah ada dalam denah bangunan sekolah menengah atas",
+          "menyajikan laporan jurnalistik faktual mengenai kondisi penerangan lampu koridor sekolah yang sedang padam",
+          "menggunakan istilah ilmiah dalam bidang arsitektur bangunan sekolah modern yang sulit dipahami pembaca awam",
+          "berisi data hasil survei tingkat kecemasan siswa saat berada di area koridor lantai dua pada jam istirahat"
+        ],
+        correctIndex: 0,
+        explanation: "Unsur fiksi dalam narasi tersebut tampak pada penggambaran imajinatif/majas ('lorong sekolah terasa seperti labirin gelap penuh bayangan raksasa yang siap menelan') yang bersifat rekaan batin tokoh, bukan kejadian harfiah."
+      },
+      {
+        id: "q-24",
+        category: "Tanda Baca EYD V & Analisis Teks",
+        question: "Cermati kalimat penutup pada Teks 2 berikut:\n\"Mungkin dalam benak para pelaku, merendahkan orang lain akan membuat mereka tampak lebih berkuasa di hadapan teman-temannya.\"\n\nKalimat tersebut tepat dikategorikan sebagai asumsi karena ....",
+        options: [
+          "berisi dugaan atau perkiraan yang belum terbukti kebenarannya, ditandai penggunaan kata 'mungkin' serta upaya menebak isi pikiran pelaku",
+          "memaparkan pengakuan resmi para pelaku perundungan yang tercatat dalam berita acara pemeriksaan sekolah",
+          "menyajikan data kuantitatif mengenai perbandingan jumlah pelaku dan korban perundungan di lingkungan sekolah",
+          "memberikan saran kebijakan kepada pihak sekolah agar segera membentuk tim pencegahan kekerasan",
+          "menggambarkan suasana latar tempat secara imajinatif dengan menggunakan majas personifikasi"
+        ],
+        correctIndex: 0,
+        explanation: "Asumsi adalah dugaan atau anggapan dasar yang belum dibuktikan kebenarannya. Penanda kebahasaan 'Mungkin dalam benak para pelaku...' menunjukkan penulis hanya menduga motif psikologis pelaku tanpa bukti langsung."
+      },
+      {
+        id: "q-25",
+        category: "Struktur Teks & Ide Pokok",
+        question: "Cermati kutipan diskusi kelas berikut!\n(1) \"Teknologi AI mampu mempercepat analisis data cuaca ekstrem sehingga peringatan dini bencana dapat disampaikan lebih cepat kepada masyarakat.\"\n(2) \"Menurut pandangan saya, pemerintah perlu segera menyusun regulasi hak cipta yang adil bagi seniman visual di era AI generatif.\"\n(3) \"Otomatisasi layanan pelanggan berbasis chatbot berpotensi mengurangi kebutuhan tenaga kerja administratif tingkat pemula secara signifikan.\"\n\nKategori gagasan dari ketiga pernyataan peserta diskusi tersebut secara berurutan adalah ....",
+        options: [
+          "manfaat praktis AI dalam kehidupan; pendapat atau pandangan subjektif; dampak sosial-ekonomi penggunaan AI",
+          "dampak sosial-ekonomi penggunaan AI; manfaat praktis AI dalam kehidupan; pendapat atau pandangan subjektif",
+          "pendapat atau pandangan subjektif; dampak sosial-ekonomi penggunaan AI; manfaat praktis AI dalam kehidupan",
+          "manfaat praktis AI dalam kehidupan; dampak sosial-ekonomi penggunaan AI; fakta sejarah perkembangan AI",
+          "pendapat atau pandangan subjektif; manfaat praktis AI dalam kehidupan; simpulan hasil penelitian kuantitatif"
+        ],
+        correctIndex: 0,
+        explanation: "Pernyataan (1) memaparkan kegunaan langsung AI dalam mitigasi cuaca = manfaat praktis; pernyataan (2) diawali frasa 'Menurut pandangan saya' = pendapat subjektif; pernyataan (3) membahas pengaruh otomatisasi terhadap lapangan kerja = dampak sosial-ekonomi."
+      }
+    ];
+
+    // 2. STATE MANAGEMENT & LOCAL STORAGE KEYS
+    const STORAGE_KEYS = {
+      SETTINGS: 'smartexam_settings_v1',
+      CATEGORIES: 'smartexam_categories_v1',
+      QUESTIONS: 'smartexam_questions_v1',
+      HISTORY: 'smartexam_history_v1'
+    };
+
+    let appState = {
+      settings: {},
+      categories: [],
+      questions: [],
+      history: [],
+      // Active Exam Session State
+      exam: {
+        active: false,
+        questions: [], // Shuffled questions with shuffled options
+        currentIndex: 0,
+        userAnswers: {}, // { qIndex: selectedOptionIndex }
+        lockedStatus: {}, // { qIndex: true/false }
+        remainingSeconds: 3600,
+        totalDurationSeconds: 3600,
+        timerInterval: null,
+        fiveMinWarned: false
+      }
+    };
+
+    let resultChartInstance = null;
+    let historyChartInstance = null;
+
+    // 3. INITIALIZATION
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      renderHomeDashboard();
+      renderAdminPanel();
+      renderHistoryDashboard();
+      lucide.createIcons();
+    });
+
+    function loadFromStorage() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        const savedCategories = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+        const savedQuestions = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+
+        appState.settings = savedSettings ? JSON.parse(savedSettings) : { ...DEFAULT_SETTINGS };
+        appState.categories = savedCategories ? JSON.parse(savedCategories) : [...DEFAULT_CATEGORIES];
+        appState.questions = savedQuestions ? JSON.parse(savedQuestions) : JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        appState.history = savedHistory ? JSON.parse(savedHistory) : [];
+      } catch (err) {
+        console.error("Gagal membaca localStorage:", err);
+        appState.settings = { ...DEFAULT_SETTINGS };
+        appState.categories = [...DEFAULT_CATEGORIES];
+        appState.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        appState.history = [];
+      }
+    }
+
+    function saveToStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (err) {
+        showToast("Gagal menyimpan data ke penyimpanan browser.", "error");
+      }
+    }
+
+    // 4. NAVIGATION CONTROLLER
+    function navigateTo(viewName) {
+      if (appState.exam.active && viewName !== 'exam') {
+        showToast("Selesaikan ujian terlebih dahulu sebelum berpindah halaman.", "warning");
+        return;
+      }
+
+      const views = ['home', 'exam', 'result', 'history', 'admin'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update Navbar Tabs styling
+      const navTabs = document.getElementById('nav-tabs');
+      if (viewName === 'exam') {
+        navTabs.classList.add('hidden');
+      } else {
+        navTabs.classList.remove('hidden');
+        ['home', 'history', 'admin'].forEach(tab => {
+          const btn = document.getElementById(`tab-${tab}`);
+          if (!btn) return;
+          if (tab === viewName) {
+            btn.className = "nav-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-700 shadow-sm cursor-pointer";
+          } else {
+            btn.className = "nav-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+          }
+        });
+      }
+
+      if (viewName === 'home') renderHomeDashboard();
+      if (viewName === 'history') renderHistoryDashboard();
+      if (viewName === 'admin') renderAdminPanel();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // 5. TOAST NOTIFICATION HELPER
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-brand-700 text-white border-brand-500',
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        warning: 'bg-amber-500 text-white border-amber-300',
+        error: 'bg-rose-600 text-white border-rose-400'
+      };
+      const icons = {
+        info: 'info',
+        success: 'check-circle',
+        warning: 'alert-triangle',
+        error: 'x-circle'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3800);
+    }
+
+    // 6. HOME DASHBOARD RENDERING
+    function renderHomeDashboard() {
+      document.getElementById('home-exam-title').textContent = appState.settings.title;
+      document.getElementById('home-exam-desc').textContent = appState.settings.description;
+      document.getElementById('home-total-questions').textContent = `${appState.questions.length} Soal`;
+      document.getElementById('home-duration').textContent = `${appState.settings.durationMinutes} Menit`;
+      document.getElementById('home-passing-score').textContent = appState.settings.passingScore;
+
+      // Categories badges
+      const catContainer = document.getElementById('home-categories-list');
+      catContainer.innerHTML = appState.categories.map(cat => {
+        const count = appState.questions.filter(q => q.category === cat).length;
+        return `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200/70">
+            <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+            <span>${cat}</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-white text-slate-600 font-bold text-[11px]">${count}</span>
+          </span>
+        `;
+      }).join('');
+
+      // Attempt summary
+      const summaryEl = document.getElementById('home-attempt-summary');
+      if (appState.history.length === 0) {
+        summaryEl.textContent = "Belum ada riwayat percobaan ujian.";
+      } else {
+        const best = Math.max(...appState.history.map(h => h.score));
+        summaryEl.textContent = `${appState.history.length}x percobaan • Nilai Tertinggi: ${best}`;
+      }
+    }
+
+    // 7. FISHER-YATES SHUFFLE & START EXAM
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startExam() {
+      if (appState.questions.length === 0) {
+        showToast("Bank soal kosong! Tambahkan minimal 1 soal di Admin Panel.", "error");
+        return;
+      }
+
+      // Acak urutan soal dan acak posisi opsi A-E sambil menjaga kunci jawaban tetap akurat
+      const shuffledQuestions = shuffleArray(appState.questions).map(q => {
+        const indexedOptions = q.options.map((optText, idx) => ({
+          text: optText,
+          isCorrect: idx === q.correctIndex
+        }));
+        const shuffledOpts = shuffleArray(indexedOptions);
+        const newCorrectIndex = shuffledOpts.findIndex(o => o.isCorrect);
+
+        return {
+          ...q,
+          options: shuffledOpts.map(o => o.text),
+          correctIndex: newCorrectIndex
+        };
+      });
+
+      const totalSeconds = appState.settings.durationMinutes * 60;
+
+      if (appState.exam.timerInterval) {
+        clearInterval(appState.exam.timerInterval);
+      }
+
+      appState.exam = {
+        active: true,
+        questions: shuffledQuestions,
+        currentIndex: 0,
+        userAnswers: {},
+        lockedStatus: {},
+        remainingSeconds: totalSeconds,
+        totalDurationSeconds: totalSeconds,
+        timerInterval: null,
+        fiveMinWarned: false
+      };
+
+      navigateTo('exam');
+      renderCurrentQuestion();
+      renderQuestionNavigator();
+      startExamTimer();
+      showToast("Ujian dimulai! Urutan soal dan pilihan jawaban telah diacak.", "info");
+    }
+
+    // 8. COUNTDOWN TIMER LOGIC
+    function startExamTimer() {
+      updateTimerDisplay();
+      appState.exam.timerInterval = setInterval(() => {
+        if (!appState.exam.active) {
+          clearInterval(appState.exam.timerInterval);
+          return;
+        }
+
+        appState.exam.remainingSeconds--;
+        updateTimerDisplay();
+
+        // Peringatan ketika waktu tersisa 5 menit (300 detik)
+        if (appState.exam.remainingSeconds === 300 && !appState.exam.fiveMinWarned) {
+          appState.exam.fiveMinWarned = true;
+          showToast("PERINGATAN: Waktu ujian tersisa 5 menit lagi!", "warning");
+        }
+
+        // Jika waktu habis, ujian otomatis diselesaikan
+        if (appState.exam.remainingSeconds <= 0) {
+          clearInterval(appState.exam.timerInterval);
+          showToast("Waktu ujian telah habis! Jawaban Anda otomatis dikoreksi.", "error");
+          finishExam(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const sec = Math.max(0, appState.exam.remainingSeconds);
+      const mins = Math.floor(sec / 60);
+      const remSecs = sec % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
+
+      const displayEl = document.getElementById('exam-timer-display');
+      const timerBox = document.getElementById('timer-box');
+      if (displayEl) displayEl.textContent = formatted;
+
+      if (timerBox) {
+        if (sec <= 300) {
+          timerBox.className = "flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 text-white border border-rose-700 font-display font-bold text-base sm:text-lg shadow-md timer-urgent";
+        } else {
+          timerBox.className = "flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-display font-bold text-base sm:text-lg transition-colors";
+        }
+      }
+    }
+
+    // 9. RENDER SOAL & PILIHAN JAWABAN
+    const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+    function renderCurrentQuestion() {
+      const idx = appState.exam.currentIndex;
+      const total = appState.exam.questions.length;
+      const q = appState.exam.questions[idx];
+      const selectedOpt = appState.exam.userAnswers[idx];
+      const isLocked = !!appState.exam.lockedStatus[idx];
+
+      // Header badges & progress
+      document.getElementById('exam-question-badge').textContent = `Soal ${idx + 1} / ${total}`;
+      document.getElementById('exam-category-badge').innerHTML = `<i data-lucide="tag" class="w-3.5 h-3.5"></i><span>${q.category}</span>`;
+      document.getElementById('exam-category-badge-mobile').textContent = q.category;
+
+      const lockedCount = Object.keys(appState.exam.lockedStatus).length;
+      document.getElementById('exam-progress-text').textContent = `${lockedCount} / ${total} Terjawab`;
+      document.getElementById('exam-progress-bar').style.width = `${(lockedCount / total) * 100}%`;
+
+      // Question text
+      document.getElementById('exam-question-text').textContent = q.question;
+
+      // Options A - E
+      const optsContainer = document.getElementById('exam-options-container');
+      optsContainer.innerHTML = q.options.map((optText, optIdx) => {
+        const letter = OPTION_LETTERS[optIdx];
+        const isSelected = selectedOpt === optIdx;
+        const isCorrectOption = optIdx === q.correctIndex;
+
+        let cardStyle = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/40 text-slate-700";
+        let badgeStyle = "bg-slate-100 text-slate-700 border-slate-200";
+        let statusIcon = "";
+
+        if (!isLocked) {
+          if (isSelected) {
+            cardStyle = "border-brand-600 bg-brand-50/80 text-brand-950 ring-2 ring-brand-500/20";
+            badgeStyle = "bg-brand-600 text-white border-brand-600";
+          }
+        } else {
+          // Jawaban sudah dikunci: warna hijau untuk benar, merah untuk pilihan user yang salah
+          if (isCorrectOption) {
+            cardStyle = "border-emerald-500 bg-emerald-50/90 text-emerald-950 ring-2 ring-emerald-500/20";
+            badgeStyle = "bg-emerald-600 text-white border-emerald-600";
+            statusIcon = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>`;
+          } else if (isSelected && !isCorrectOption) {
+            cardStyle = "border-rose-500 bg-rose-50/90 text-rose-950 ring-2 ring-rose-500/20";
+            badgeStyle = "bg-rose-600 text-white border-rose-600";
+            statusIcon = `<i data-lucide="x-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>`;
+          } else {
+            cardStyle = "border-slate-200/80 bg-slate-50/60 text-slate-400 opacity-75";
+            badgeStyle = "bg-slate-100 text-slate-400 border-slate-200";
+          }
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="selectOption(${optIdx})"
+            ${isLocked ? 'disabled' : ''}
+            class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 ${cardStyle} ${isLocked ? 'cursor-default' : 'cursor-pointer'}"
+          >
+            <span class="w-8 h-8 rounded-xl border font-display font-bold text-sm flex items-center justify-center shrink-0 transition-colors ${badgeStyle}">
+              ${letter}
+            </span>
+            <span class="flex-1 text-sm sm:text-[15px] leading-relaxed pt-0.5">${optText}</span>
+            ${statusIcon}
+          </button>
+        `;
+      }).join('');
+
+      // Submit "Jawab" button & Explanation visibility
+      const submitWrapper = document.getElementById('exam-submit-answer-wrapper');
+      const btnLock = document.getElementById('btn-lock-answer');
+      const explainBox = document.getElementById('exam-explanation-box');
+
+      if (!isLocked) {
+        submitWrapper.classList.remove('hidden');
+        explainBox.classList.add('hidden');
+        btnLock.disabled = (selectedOpt === undefined);
+      } else {
+        submitWrapper.classList.add('hidden');
+        explainBox.classList.remove('hidden');
+
+        const isUserCorrect = selectedOpt === q.correctIndex;
+        const statusBadge = document.getElementById('explanation-status-badge');
+        const correctLabel = document.getElementById('explanation-correct-label');
+        const explainText = document.getElementById('explanation-text');
+        const nextAfterBtn = document.getElementById('btn-next-after-explain');
+
+        if (isUserCorrect) {
+          explainBox.className = "rounded-2xl p-5 border-2 border-emerald-300 bg-emerald-50/80 transition-all space-y-3 fade-in";
+          statusBadge.className = "inline-flex items-center gap-2 font-display font-bold text-base text-emerald-700";
+          statusBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i><span>Jawaban Anda BENAR!</span>`;
+        } else {
+          explainBox.className = "rounded-2xl p-5 border-2 border-rose-300 bg-rose-50/80 transition-all space-y-3 fade-in";
+          statusBadge.className = "inline-flex items-center gap-2 font-display font-bold text-base text-rose-700";
+          statusBadge.innerHTML = `<i data-lucide="x-circle" class="w-5 h-5"></i><span>Jawaban Anda SALAH!</span>`;
+        }
+
+        correctLabel.textContent = `Jawaban Benar: ${OPTION_LETTERS[q.correctIndex]}`;
+        explainText.textContent = q.explanation;
+
+        if (idx === total - 1) {
+          nextAfterBtn.innerHTML = `<span>Lihat Hasil Ujian</span><i data-lucide="award" class="w-4 h-4"></i>`;
+        } else {
+          nextAfterBtn.innerHTML = `<span>Soal Berikutnya</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        }
+      }
+
+      // Prev & Next buttons state
+      document.getElementById('btn-prev-question').disabled = (idx === 0);
+      document.getElementById('btn-next-question').disabled = (idx === total - 1);
+
+      renderQuestionNavigator();
+      lucide.createIcons();
+    }
+
+    function selectOption(optIdx) {
+      const idx = appState.exam.currentIndex;
+      if (appState.exam.lockedStatus[idx]) return; // Locked, cannot change
+      appState.exam.userAnswers[idx] = optIdx;
+      renderCurrentQuestion();
+    }
+
+    function lockCurrentAnswer() {
+      const idx = appState.exam.currentIndex;
+      if (appState.exam.userAnswers[idx] === undefined) {
+        showToast("Silakan pilih salah satu jawaban terlebih dahulu.", "warning");
+        return;
+      }
+      appState.exam.lockedStatus[idx] = true;
+      renderCurrentQuestion();
+    }
+
+    function goNextAfterExplain() {
+      const idx = appState.exam.currentIndex;
+      const total = appState.exam.questions.length;
+      if (idx < total - 1) {
+        appState.exam.currentIndex++;
+        renderCurrentQuestion();
+      } else {
+        openFinishModal();
+      }
+    }
+
+    function prevQuestion() {
+      if (appState.exam.currentIndex > 0) {
+        appState.exam.currentIndex--;
+        renderCurrentQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (appState.exam.currentIndex < appState.exam.questions.length - 1) {
+        appState.exam.currentIndex++;
+        renderCurrentQuestion();
+      }
+    }
+
+    function jumpToQuestion(targetIdx) {
+      appState.exam.currentIndex = targetIdx;
+      renderCurrentQuestion();
+    }
+
+    function renderQuestionNavigator() {
+      const grid = document.getElementById('question-navigator-grid');
+      const total = appState.exam.questions.length;
+      const currentIdx = appState.exam.currentIndex;
+      const lockedCount = Object.keys(appState.exam.lockedStatus).length;
+
+      document.getElementById('nav-answered-count').textContent = `${lockedCount}/${total}`;
+
+      grid.innerHTML = appState.exam.questions.map((q, idx) => {
+        const isCurrent = idx === currentIdx;
+        const isLocked = !!appState.exam.lockedStatus[idx];
+        const userAns = appState.exam.userAnswers[idx];
+
+        let btnClass = "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+
+        if (isLocked) {
+          const isCorrect = userAns === q.correctIndex;
+          btnClass = isCorrect
+            ? "bg-emerald-500 text-white border-emerald-600"
+            : "bg-rose-500 text-white border-rose-600";
+        } else if (userAns !== undefined) {
+          btnClass = "bg-amber-100 text-amber-800 border-amber-300";
+        }
+
+        if (isCurrent) {
+          btnClass += " ring-2 ring-offset-2 ring-brand-600 font-extrabold";
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="jumpToQuestion(${idx})"
+            class="h-10 rounded-xl border font-display font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${btnClass}"
+          >
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 10. FINISH EXAM VALIDATION & SCORING
+    function openFinishModal() {
+      const total = appState.exam.questions.length;
+      const lockedCount = Object.keys(appState.exam.lockedStatus).length;
+      const unanswered = total - lockedCount;
+
+      const msgEl = document.getElementById('modal-finish-message');
+      if (unanswered > 0) {
+        msgEl.innerHTML = `Masih terdapat <strong class="text-rose-600">${unanswered} soal</strong> yang belum dikunci/dijawab. Soal yang belum dikunci akan dihitung kosong. Apakah Anda yakin ingin menyelesaikan ujian?`;
+      } else {
+        msgEl.textContent = "Seluruh soal telah Anda kerjakan dan kunci. Klik 'Ya, Selesaikan' untuk melihat nilai akhir dan evaluasi lengkap.";
+      }
+
+      document.getElementById('modal-finish-exam').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeFinishModal() {
+      document.getElementById('modal-finish-exam').classList.add('hidden');
+    }
+
+    function finishExam(isAutoTimeout = false) {
+      closeFinishModal();
+      if (appState.exam.timerInterval) {
+        clearInterval(appState.exam.timerInterval);
+      }
+      appState.exam.active = false;
+
+      const total = appState.exam.questions.length;
+      let correctCount = 0;
+      let wrongCount = 0;
+      let unansweredCount = 0;
+
+      appState.exam.questions.forEach((q, idx) => {
+        const isLocked = !!appState.exam.lockedStatus[idx];
+        const userAns = appState.exam.userAnswers[idx];
+
+        // Jika auto timeout, opsi yang sudah dipilih tapi belum sempat diklik "Jawab" tetap ikut dinilai
+        const effectiveAns = isLocked ? userAns : (isAutoTimeout ? userAns : undefined);
+
+        if (effectiveAns === undefined) {
+          unansweredCount++;
+        } else if (effectiveAns === q.correctIndex) {
+          correctCount++;
+        } else {
+          wrongCount++;
+        }
+      });
+
+      // Rumus nilai: (Jumlah jawaban benar / Total soal) × 100
+      const rawScore = (correctCount / total) * 100;
+      const finalScore = Math.round(rawScore);
+      const percentage = rawScore.toFixed(1);
+      const isPassed = finalScore >= appState.settings.passingScore;
+
+      const usedSeconds = Math.max(1, appState.exam.totalDurationSeconds - Math.max(0, appState.exam.remainingSeconds));
+      const usedMins = Math.floor(usedSeconds / 60);
+      const usedRemSecs = usedSeconds % 60;
+      const formattedTimeUsed = `${usedMins}m ${String(usedRemSecs).padStart(2, '0')}d`;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      // Simpan ke riwayat percobaan
+      const attemptRecord = {
+        id: `att-${Date.now()}`,
+        attemptNumber: appState.history.length + 1,
+        date: dateStr,
+        durationUsed: formattedTimeUsed,
+        correct: correctCount,
+        wrong: wrongCount,
+        unanswered: unansweredCount,
+        total: total,
+        score: finalScore,
+        passed: isPassed
+      };
+
+      appState.history.push(attemptRecord);
+      saveToStorage(STORAGE_KEYS.HISTORY, appState.history);
+
+      // Render Halaman Hasil
+      renderResultView(attemptRecord, percentage, isAutoTimeout);
+      navigateTo('result');
+    }
+
+    function renderResultView(record, percentage, isAutoTimeout) {
+      const statusBadge = document.getElementById('result-status-badge');
+      if (record.passed) {
+        statusBadge.className = "px-4 py-1.5 rounded-full font-display font-bold text-sm uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200";
+        statusBadge.textContent = "LULUS UJIAN";
+      } else {
+        statusBadge.className = "px-4 py-1.5 rounded-full font-display font-bold text-sm uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200";
+        statusBadge.textContent = "TIDAK LULUS";
+      }
+
+      document.getElementById('result-date-text').textContent = `Percobaan ke-${record.attemptNumber} • ${record.date}`;
+      document.getElementById('result-score-number').textContent = record.score;
+      document.getElementById('result-kkm-note').textContent = `Batas nilai kelulusan (KKM): ${appState.settings.passingScore}`;
+
+      document.getElementById('result-correct-count').textContent = record.correct;
+      document.getElementById('result-wrong-count').textContent = record.wrong;
+      document.getElementById('result-unanswered-count').textContent = record.unanswered;
+      document.getElementById('result-time-used').textContent = record.durationUsed;
+      document.getElementById('result-percentage-text').textContent = `Persentase Keberhasilan: ${percentage}% (${record.correct} dari ${record.total} soal)`;
+
+      // Chart.js Doughnut
+      const ctx = document.getElementById('resultDoughnutChart').getContext('2d');
+      if (resultChartInstance) {
+        resultChartInstance.destroy();
+      }
+      resultChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Benar', 'Salah', 'Belum Dijawab'],
+          datasets: [{
+            data: [record.correct, record.wrong, record.unanswered],
+            backgroundColor: ['#10B981', '#F43F5E', '#CBD5E1'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { font: { family: 'Inter', size: 12, weight: '600' }, usePointStyle: true }
+            }
+          }
+        }
+      });
+
+      // Review List
+      const reviewList = document.getElementById('result-review-list');
+      reviewList.innerHTML = appState.exam.questions.map((q, idx) => {
+        const isLocked = !!appState.exam.lockedStatus[idx];
+        const rawAns = appState.exam.userAnswers[idx];
+        const userAns = isLocked ? rawAns : (isAutoTimeout ? rawAns : undefined);
+        const isCorrect = userAns === q.correctIndex;
+
+        let badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs">Tidak Dijawab</span>`;
+        if (userAns !== undefined) {
+          badgeHtml = isCorrect
+            ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs">Benar (${OPTION_LETTERS[userAns]})</span>`
+            : `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-xs">Salah (Anda: ${OPTION_LETTERS[userAns]})</span>`;
+        }
+
+        return `
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-brand-600 text-white font-display font-bold text-xs">No. ${idx + 1}</span>
+                <span class="text-xs font-semibold text-accent-700 bg-accent-50 px-2.5 py-1 rounded-lg">${q.category}</span>
+              </div>
+              ${badgeHtml}
+            </div>
+            <p class="text-sm text-slate-800 whitespace-pre-line font-medium">${q.question}</p>
+            <div class="text-xs sm:text-sm bg-white p-3.5 rounded-xl border border-slate-200/80 space-y-1">
+              <p class="font-bold text-emerald-700">Kunci Jawaban (${OPTION_LETTERS[q.correctIndex]}): ${q.options[q.correctIndex]}</p>
+              <p class="text-slate-600 leading-relaxed pt-1"><strong class="text-slate-800">Pembahasan:</strong> ${q.explanation}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 11. HISTORY DASHBOARD & LINE CHART
+    function renderHistoryDashboard() {
+      const history = appState.history;
+      document.getElementById('hist-total-attempts').textContent = `${history.length} Kali`;
+
+      if (history.length === 0) {
+        document.getElementById('hist-best-score').textContent = "-";
+        document.getElementById('hist-avg-score').textContent = "-";
+      } else {
+        const scores = history.map(h => h.score);
+        const best = Math.max(...scores);
+        const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+        document.getElementById('hist-best-score').textContent = best;
+        document.getElementById('hist-avg-score').textContent = avg;
+      }
+
+      // Table body
+      const tbody = document.getElementById('history-table-body');
+      if (history.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-sm">
+              Belum ada riwayat ujian. Klik "Mulai Ujian" untuk mengerjakan percobaan pertama Anda.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = [...history].reverse().map(h => `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5 font-display font-bold text-brand-700">#${h.attemptNumber}</td>
+            <td class="py-3.5 px-5 text-slate-600">${h.date}</td>
+            <td class="py-3.5 px-5 text-slate-600 font-medium">${h.durationUsed}</td>
+            <td class="py-3.5 px-5 text-slate-700 font-semibold">${h.correct} / ${h.total}</td>
+            <td class="py-3.5 px-5 font-display font-extrabold text-base text-slate-900">${h.score}</td>
+            <td class="py-3.5 px-5">
+              ${h.passed
+                ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">Lulus</span>`
+                : `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-xs">Tidak Lulus</span>`
+              }
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Line Chart Perkembangan Nilai
+      const ctx = document.getElementById('historyLineChart').getContext('2d');
+      if (historyChartInstance) {
+        historyChartInstance.destroy();
+      }
+
+      const labels = history.length > 0 ? history.map(h => `Percobaan #${h.attemptNumber}`) : ['Belum Ada Data'];
+      const dataPoints = history.length > 0 ? history.map(h => h.score) : [0];
+
+      historyChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Nilai Akhir (0–100)',
+            data: dataPoints,
+            borderColor: '#2563EB',
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            borderWidth: 3,
+            pointBackgroundColor: '#7C3AED',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            tension: 0.35,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: '#F1F5F9' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function clearHistoryConfirm() {
+      if (appState.history.length === 0) {
+        showToast("Riwayat nilai sudah kosong.", "info");
+        return;
+      }
+      openGenericConfirm(
+        "Hapus Semua Riwayat Nilai?",
+        "Seluruh catatan percobaan dan grafik perkembangan nilai Anda akan dihapus secara permanen.",
+        () => {
+          appState.history = [];
+          saveToStorage(STORAGE_KEYS.HISTORY, []);
+          renderHistoryDashboard();
+          renderHomeDashboard();
+          showToast("Riwayat percobaan berhasil dihapus.", "success");
+        }
+      );
+    }
+
+    // 12. ADMIN PANEL CRUD & CONFIGURATION
+    function renderAdminPanel() {
+      // Populate Settings Form
+      document.getElementById('admin-exam-title').value = appState.settings.title;
+      document.getElementById('admin-exam-desc').value = appState.settings.description;
+      document.getElementById('admin-exam-duration').value = appState.settings.durationMinutes;
+      document.getElementById('admin-exam-kkm').value = appState.settings.passingScore;
+
+      // Render Categories
+      const catContainer = document.getElementById('admin-categories-container');
+      catContainer.innerHTML = appState.categories.map((cat, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent-50 text-accent-800 border border-accent-200 text-xs font-semibold">
+          <span>${cat}</span>
+          <button type="button" onclick="deleteCategory(${idx})" class="hover:text-rose-600 transition-colors cursor-pointer" title="Hapus Kategori">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </span>
+      `).join('');
+
+      // Populate Filter & Modal Category Dropdowns
+      const filterSelect = document.getElementById('admin-filter-category');
+      const currentFilter = filterSelect.value;
+      filterSelect.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+        appState.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (appState.categories.includes(currentFilter)) {
+        filterSelect.value = currentFilter;
+      }
+
+      const qformCategory = document.getElementById('qform-category');
+      qformCategory.innerHTML = appState.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      renderAdminQuestions();
+      lucide.createIcons();
+    }
+
+    function saveExamSettings(e) {
+      e.preventDefault();
+      appState.settings.title = document.getElementById('admin-exam-title').value.trim();
+      appState.settings.description = document.getElementById('admin-exam-desc').value.trim();
+      appState.settings.durationMinutes = Math.max(1, parseInt(document.getElementById('admin-exam-duration').value, 10) || 60);
+      appState.settings.passingScore = Math.min(100, Math.max(0, parseInt(document.getElementById('admin-exam-kkm').value, 10) || 75));
+
+      saveToStorage(STORAGE_KEYS.SETTINGS, appState.settings);
+      renderHomeDashboard();
+      showToast("Pengaturan ujian berhasil disimpan!", "success");
+    }
+
+    function addCategory() {
+      const input = document.getElementById('new-category-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (appState.categories.includes(val)) {
+        showToast("Kategori tersebut sudah ada.", "warning");
+        return;
+      }
+      appState.categories.push(val);
+      saveToStorage(STORAGE_KEYS.CATEGORIES, appState.categories);
+      input.value = '';
+      renderAdminPanel();
+      showToast(`Kategori "${val}" ditambahkan.`, "success");
+    }
+
+    function deleteCategory(idx) {
+      if (appState.categories.length <= 1) {
+        showToast("Minimal harus tersedia 1 kategori soal.", "warning");
+        return;
+      }
+      const removed = appState.categories.splice(idx, 1)[0];
+      saveToStorage(STORAGE_KEYS.CATEGORIES, appState.categories);
+      renderAdminPanel();
+      showToast(`Kategori "${removed}" dihapus.`, "info");
+    }
+
+    function renderAdminQuestions() {
+      const search = document.getElementById('admin-search-input').value.toLowerCase();
+      const catFilter = document.getElementById('admin-filter-category').value;
+
+      const filtered = appState.questions.filter(q => {
+        const matchCat = catFilter === 'ALL' || q.category === catFilter;
+        const matchText = q.question.toLowerCase().includes(search) || q.explanation.toLowerCase().includes(search);
+        return matchCat && matchText;
+      });
+
+      document.getElementById('admin-question-count').textContent = appState.questions.length;
+
+      const container = document.getElementById('admin-questions-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-center py-8 text-sm text-slate-400">Tidak ada soal yang sesuai dengan filter pencarian.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((q, index) => `
+        <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-brand-300 bg-slate-50/40 transition-all flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="space-y-2 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-brand-100 text-brand-700 font-display font-bold text-xs">#${index + 1}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-accent-50 text-accent-700 font-semibold text-xs border border-accent-100">${q.category}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200">Kunci: ${OPTION_LETTERS[q.correctIndex]}</span>
+            </div>
+            <p class="text-sm text-slate-800 line-clamp-2 font-medium">${q.question}</p>
+            <p class="text-xs text-slate-500 line-clamp-1"><strong>Pembahasan:</strong> ${q.explanation}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openQuestionFormModal('${q.id}')" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-brand-50 hover:text-brand-700 hover:border-brand-200 text-xs font-semibold text-slate-700 transition-all cursor-pointer">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>Edit</span>
+            </button>
+            <button onclick="deleteQuestion('${q.id}')" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-semibold text-slate-700 transition-all cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function openQuestionFormModal(questionId = null) {
+      const form = document.getElementById('question-crud-form');
+      form.reset();
+
+      const qformCategory = document.getElementById('qform-category');
+      qformCategory.innerHTML = appState.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      if (questionId) {
+        const q = appState.questions.find(item => item.id === questionId);
+        if (!q) return;
+        document.getElementById('modal-qform-title').textContent = "Edit Soal";
+        document.getElementById('qform-id').value = q.id;
+        document.getElementById('qform-category').value = q.category;
+        document.getElementById('qform-correct').value = q.correctIndex;
+        document.getElementById('qform-question').value = q.question;
+        q.options.forEach((opt, i) => {
+          document.getElementById(`qform-opt-${i}`).value = opt;
+        });
+        document.getElementById('qform-explanation').value = q.explanation;
+      } else {
+        document.getElementById('modal-qform-title').textContent = "Tambah Soal Baru";
+        document.getElementById('qform-id').value = "";
+      }
+
+      document.getElementById('modal-question-form').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeQuestionFormModal() {
+      document.getElementById('modal-question-form').classList.add('hidden');
+    }
+
+    function saveQuestionForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('qform-id').value;
+      const category = document.getElementById('qform-category').value;
+      const correctIndex = parseInt(document.getElementById('qform-correct').value, 10);
+      const question = document.getElementById('qform-question').value.trim();
+      const options = [0, 1, 2, 3, 4].map(i => document.getElementById(`qform-opt-${i}`).value.trim());
+      const explanation = document.getElementById('qform-explanation').value.trim();
+
+      if (id) {
+        const idx = appState.questions.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          appState.questions[idx] = { id, category, question, options, correctIndex, explanation };
+          showToast("Perubahan soal berhasil disimpan!", "success");
+        }
+      } else {
+        const newQ = {
+          id: `q-${Date.now()}`,
+          category,
+          question,
+          options,
+          correctIndex,
+          explanation
+        };
+        appState.questions.unshift(newQ);
+        showToast("Soal baru berhasil ditambahkan ke bank soal!", "success");
+      }
+
+      saveToStorage(STORAGE_KEYS.QUESTIONS, appState.questions);
+      closeQuestionFormModal();
+      renderAdminPanel();
+      renderHomeDashboard();
+    }
+
+    function deleteQuestion(questionId) {
+      if (appState.questions.length <= 1) {
+        showToast("Minimal harus ada 1 soal di dalam bank soal.", "warning");
+        return;
+      }
+      openGenericConfirm(
+        "Hapus Soal Ini?",
+        "Soal beserta pilihan jawaban dan pembahasannya akan dihapus dari bank soal.",
+        () => {
+          appState.questions = appState.questions.filter(q => q.id !== questionId);
+          saveToStorage(STORAGE_KEYS.QUESTIONS, appState.questions);
+          renderAdminPanel();
+          renderHomeDashboard();
+          showToast("Soal berhasil dihapus.", "success");
+        }
+      );
+    }
+
+    function resetDefaultBank() {
+      openGenericConfirm(
+        "Reset ke Bank Soal Default?",
+        "Pengaturan ujian, kategori, dan 25 soal asli ASAS Bahasa Indonesia Kelas XII akan dikembalikan ke kondisi awal.",
+        () => {
+          appState.settings = { ...DEFAULT_SETTINGS };
+          appState.categories = [...DEFAULT_CATEGORIES];
+          appState.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          saveToStorage(STORAGE_KEYS.SETTINGS, appState.settings);
+          saveToStorage(STORAGE_KEYS.CATEGORIES, appState.categories);
+          saveToStorage(STORAGE_KEYS.QUESTIONS, appState.questions);
+          renderAdminPanel();
+          renderHomeDashboard();
+          showToast("Bank soal dan pengaturan berhasil direset ke default!", "success");
+        }
+      );
+    }
+
+    // 13. GENERIC CONFIRMATION MODAL HELPER
+    let genericConfirmCallback = null;
+
+    function openGenericConfirm(title, desc, onConfirm) {
+      document.getElementById('generic-confirm-title').textContent = title;
+      document.getElementById('generic-confirm-desc').textContent = desc;
+      genericConfirmCallback = onConfirm;
+      document.getElementById('modal-generic-confirm').classList.remove('hidden');
+    }
+
+    function closeGenericConfirm() {
+      document.getElementById('modal-generic-confirm').classList.add('hidden');
+      genericConfirmCallback = null;
+    }
+
+    document.getElementById('generic-confirm-btn').addEventListener('click', () => {
+      if (typeof genericConfirmCallback === 'function') {
+        genericConfirmCallback();
+      }
+      closeGenericConfirm();
+    });
+  </script>
+</body>
+</html>
